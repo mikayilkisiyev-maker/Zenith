@@ -1,0 +1,35 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Zip ac
+        run: unzip -q project.zip
+      - name: Derle
+        working-directory: zenith
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon --stacktrace
+      - name: Jar hazirla
+        run: |
+          mkdir -p out
+          cp zenith/build/libs/zenith-*.jar out/
+          rm -f out/*-sources.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zenith-jar
+          path: out/*.jar
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "build-${{ github.run_number }}" out/*.jar --title "Zenith ${{ github.run_number }}"
